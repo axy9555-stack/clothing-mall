@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>云裳服装商城</title>
+  <link rel="stylesheet" href="css/style.css?v=20261203">
+</head>
+<body>
+  <!-- 顶部 Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brand-logo" aria-label="云裳服装商城首页">
+        <span class="brand-mark">云裳</span>
+        <div class="brand-text">
+          <span class="brand-title">云裳服装商城</span>
+          <span class="brand-sub">YUNSHANG APPAREL</span>
+        </div>
+      </a>
+
+      <form class="search-bar" id="search-form" role="search">
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="搜索羽绒服、羊毛衫、牛仔裤、短靴…"
+          aria-label="搜索商品"
+          autocomplete="off"
+        >
+        <button type="submit" class="search-btn">搜索</button>
+      </form>
+
+      <div class="header-actions">
+        <button type="button" class="cart-btn" id="cart-btn" aria-label="购物车">
+          <svg class="cart-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="20" r="1.5"></circle>
+            <circle cx="18" cy="20" r="1.5"></circle>
+            <path d="M2.5 3.5h2.8l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h8.8a1.6 1.6 0 0 0 1.5-1.1l1.6-7.4H6.2"></path>
+          </svg>
+          <span class="cart-label">购物车</span>
+          <span class="cart-badge" id="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 分类导航 -->
+  <nav class="category-nav" id="category-nav" aria-label="商品分类导航">
+    <div class="container category-nav-inner" id="category-nav-list">
+      <button type="button" class="nav-pill is-active" data-category="">首页推荐</button>
+      <button type="button" class="nav-pill" data-category="__all__">全部商品</button>
+      <button type="button" class="nav-pill" data-category="T01">上衣</button>
+      <button type="button" class="nav-pill" data-category="T02">裤装</button>
+      <button type="button" class="nav-pill" data-category="T03">裙装</button>
+      <button type="button" class="nav-pill" data-category="T04">外套</button>
+      <button type="button" class="nav-pill" data-category="T05">鞋靴</button>
+      <button type="button" class="nav-pill" data-category="T06">配饰</button>
+      <button type="button" class="nav-pill" data-category="__orders__">我的订单</button>
+      <button type="button" class="nav-pill" data-category="__member__">会员中心</button>
+      <button type="button" class="nav-pill" data-category="__promos__">促销活动</button>
+      <button type="button" class="nav-pill" data-category="__dashboard__">销售看板</button>
+      <button type="button" class="nav-pill" data-category="__favorites__">我的收藏</button>
+      <button type="button" class="nav-pill" data-category="__coupons__">优惠券</button>
+      <button type="button" class="nav-pill" data-category="__roles__">角色权限</button>
+      <button type="button" class="nav-pill" data-category="__audit__">操作日志</button>
+      <button type="button" class="nav-pill" data-category="__cart__">购物车</button>
+    </div>
+  </nav>
+
+  <!-- 首页内容容器 #home（含轮播 banner 区、分类入口、新品推荐、热销排行） -->
+  <main id="home" class="home-container">
+    <section class="banner-section" aria-label="轮播促销区">
+      <div class="container">
+        <div class="banner-placeholder">正在加载云裳精选内容…</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 商品列表页容器 #list -->
+  <main id="list" class="list-container" hidden></main>
+
+  <!-- 商品详情页容器 #detail -->
+  <main id="detail" class="detail-container" hidden></main>
+
+  <!-- 购物车页容器 #cart -->
+  <main id="cart" class="cart-container" hidden></main>
+
+  <!-- 结算页容器 #checkout -->
+  <main id="checkout" class="checkout-container" hidden></main>
+
+  <!-- 订单列表页容器 #orders -->
+  <main id="orders" class="orders-container" hidden></main>
+
+  <!-- 订单详情页容器 #order-detail -->
+  <main id="order-detail" class="order-detail-container" hidden></main>
+
+  <!-- 退货列表页容器 #returns -->
+  <main id="returns" class="returns-container" hidden></main>
+
+  <!-- 会员中心容器 #member -->
+  <main id="member" class="member-container" hidden></main>
+
+  <!-- 优惠券页容器 #coupons -->
+  <main id="coupons" class="coupons-container" hidden></main>
+
+  <!-- 我的收藏页容器 #favorites -->
+  <main id="favorites" class="favorites-container" hidden></main>
+
+  <!-- 促销活动页容器 #promos -->
+  <main id="promos" class="promos-container" hidden></main>
+
+  <!-- 销售看板容器 #dashboard -->
+  <main id="dashboard" class="dashboard-container" hidden></main>
+
+  <!-- 角色权限页容器 #roles（含备份导入导出） -->
+  <main id="roles" class="roles-container" hidden></main>
+
+  <!-- 操作日志页容器 #audit -->
+  <main id="audit" class="audit-container" hidden></main>
+
+  <!-- 页脚 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-perks">
+        <div class="perk-item">
+          <strong>甄选面料</strong>
+          <span>长绒棉 · 美丽诺羊毛 · 90白鸭绒</span>
+        </div>
+        <div class="perk-item">
+          <strong>7天无忧退换</strong>
+          <span>尺码不合免费换码，安心试穿</span>
+        </div>
+        <div class="perk-item">
+          <strong>全场满199包邮</strong>
+          <span>闪电仓配直发，品质层层质检</span>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 云裳服装商城 Yunshang Apparel · 纯静态演示站（Chunk 3：购物车 + 下单结算）</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/store.js?v=20261203"></script>
+  <script src="js/catalog.js?v=20261203"></script>
+  <script src="js/home.js?v=20261203"></script>
+  <script src="js/list.js?v=20261203"></script>
+  <script src="js/detail.js?v=20261203"></script>
+  <script src="js/cart.js?v=20261203"></script>
+  <script src="js/checkout.js?v=20261203"></script>
+  <script src="js/orders.js?v=20261203"></script>
+  <script src="js/returns.js?v=20261203"></script>
+  <script src="js/member.js?v=20261203"></script>
+  <script src="js/coupon.js?v=20261203"></script>
+  <script src="js/favorite.js?v=20261203"></script>
+  <script src="js/review.js?v=20261203"></script>
+  <script src="js/promo.js?v=20261203"></script>
+  <script src="js/dashboard.js?v=20261203"></script>
+  <script src="js/roles.js?v=20261203"></script>
+  <script src="js/audit.js?v=20261203"></script>
+</body>
+</html>
