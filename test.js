@@ -513,15 +513,15 @@ assert(Boolean(emptyOrder.reason), '空购物车拒绝时应返回原因');
 
 // 收货信息校验
 CMCart.add('C001', { size: 'M', color: '云朵白', qty: 2 });
-var noPhone = CMCheckout.placeOrder({ name: '张三', phone: '12345', address: '上海市静安区某某路 1 号' });
+var noPhone = CMCheckout.placeOrder({ name: '张三', phone: '12345', province: '上海', city: '上海市', district: '静安区', detail: '某某路 1 号' });
 assertEqual(noPhone.ok, false, '手机号非 11 位应拒绝');
 assert(noPhone.errors && noPhone.errors.phone, '手机号非 11 位应返回 phone 字段错误');
-var noName = CMCheckout.placeOrder({ name: '', phone: '13800138000', address: '上海市静安区某某路 1 号' });
+var noName = CMCheckout.placeOrder({ name: '', phone: '13800138000', province: '上海', city: '上海市', district: '静安区', detail: '某某路 1 号' });
 assertEqual(noName.ok, false, '姓名为空应拒绝');
 assert(noName.errors && noName.errors.name, '姓名为空应返回 name 字段错误');
-var noAddr = CMCheckout.placeOrder({ name: '张三', phone: '13800138000', address: '' });
-assertEqual(noAddr.ok, false, '地址为空应拒绝');
-assert(noAddr.errors && noAddr.errors.address, '地址为空应返回 address 字段错误');
+var noAddr = CMCheckout.placeOrder({ name: '张三', phone: '13800138000', city: '杭州市', district: '西湖区', detail: '文三路 9 号' });
+assertEqual(noAddr.ok, false, '地址不全应拒绝');
+assert(noAddr.errors && noAddr.errors.province, '缺省份应返回 province 字段错误');
 assertEqual(CMCart.count(), 2, '校验失败不应影响购物车');
 
 // 不满 300 元：运费 10 元
@@ -529,7 +529,10 @@ var stockC001Before = CMCatalog.getById('C001').stock;
 var order1 = CMCheckout.placeOrder({
   name: '张三',
   phone: '13800138000',
-  address: '上海市静安区某某路 1 号',
+  province: '上海',
+  city: '上海市',
+  district: '静安区',
+  detail: '某某路 1 号',
   note: '尽快发货'
 });
 assertEqual(order1.ok, true, '校验通过应下单成功');
@@ -551,7 +554,7 @@ assertEqual(CMCheckout.getOrder('OD-NOPE-000'), null, 'getOrder 查不到应返�
 // 满 300 元包邮：用 C022（¥499）
 CMCart.add('C022', { size: 'M', color: '奶霜白', qty: 1 });
 var stockC022Before = CMCatalog.getById('C022').stock;
-var order2 = CMCheckout.placeOrder({ name: '李四', phone: '13900139000', address: '北京市朝阳区某某路 2 号' });
+var order2 = CMCheckout.placeOrder({ name: '李四', phone: '13900139000', province: '北京', city: '北京市', district: '朝阳区', detail: '某某路 2 号' });
 assertEqual(order2.ok, true, '第二笔下单应成功');
 assertEqual(order2.order.subtotal, CMCatalog.getById('C022').price, '订单2 subtotal 正确');
 assertEqual(order2.order.shipping, 0, '满 300 元应包邮（运费 0）');
@@ -572,7 +575,7 @@ var c002 = CMCatalog.getById('C002');
 var stockC002Before = c002.stock;
 CMCart.add('C002', { size: 'S', color: c002.colors[0], qty: 1 });
 c002.stock = 0;
-var shortOrder = CMCheckout.placeOrder({ name: '王五', phone: '13700137000', address: '广州市天河区某某路 3 号' });
+var shortOrder = CMCheckout.placeOrder({ name: '王五', phone: '13700137000', province: '广东', city: '广州市', district: '天河区', detail: '某某路 3 号' });
 assertEqual(shortOrder.ok, false, '库存不足应拒绝下单');
 assert(shortOrder.outOfStock && shortOrder.outOfStock.indexOf(c002.name) !== -1, '拒绝时应返回缺货商品名');
 assertEqual(CMCart.count(), 1, '库存不足拒绝后购物车保留');
@@ -625,7 +628,7 @@ var mockCheckoutEl = makeMockEl();
 CMCheckout.render(mockCheckoutEl);
 assert(mockCheckoutEl.innerHTML.indexOf('收货人姓名') !== -1, '结算页含姓名表单');
 assert(mockCheckoutEl.innerHTML.indexOf('11 位手机号') !== -1, '结算页含手机号表单');
-assert(mockCheckoutEl.innerHTML.indexOf('收货地址') !== -1, '结算页含地址表单');
+assert(mockCheckoutEl.innerHTML.indexOf('所在省份') !== -1 && mockCheckoutEl.innerHTML.indexOf('详细地址') !== -1, '结算页含省市区下拉与详细地址表单');
 assert(mockCheckoutEl.innerHTML.indexOf('备注') !== -1, '结算页含备注表单');
 assert(mockCheckoutEl.innerHTML.indexOf('提交订单') !== -1, '结算页含提交按钮');
 assert(mockCheckoutEl.innerHTML.indexOf(CMCatalog.getById('C005').name) !== -1, '结算页显示商品清单');
@@ -636,12 +639,12 @@ var mockCheckoutFail = makeMockEl();
 CMCheckout.render(mockCheckoutFail);
 var fakeFailEvt = { preventDefault: function () {}, target: null };
 // 直接调用 placeOrder 已覆盖校验；这里验证 _showErrors 能写入行内错误
-var failResult = CMCheckout.placeOrder({ name: '', phone: 'abc', address: '' });
+var failResult = CMCheckout.placeOrder({ name: '', phone: 'abc' });
 assertEqual(failResult.ok, false, '空表单 placeOrder 应拒绝');
 CMCheckout._showErrors(mockCheckoutFail, failResult.errors || {});
 assert(mockCheckoutFail._panels['[data-error-for="name"]'].hidden === false, '姓名错误行内可见');
 assert(mockCheckoutFail._panels['[data-error-for="phone"]'].hidden === false, '手机号错误行内可见');
-assert(mockCheckoutFail._panels['[data-error-for="address"]'].hidden === false, '地址错误行内可见');
+assert(mockCheckoutFail._panels['[data-error-for="province"]'].hidden === false, '省份错误行内可见');
 CMCart.clear();
 
 // 空购物车结算页渲染
@@ -742,7 +745,7 @@ assertEqual(CMOrders.getOrder('OD-20261203-002').status, '已发货', '拒绝取
 // shipOrder：仅待发货可发货；先生成一笔新待发货订单
 CMCart.clear();
 CMCart.add('C003', { size: 'M', color: '蓝白条纹', qty: 1 });
-var shipTestOrder = CMCheckout.placeOrder({ name: '测试员', phone: '13600136000', address: '深圳市南山区科技园 1 号' });
+var shipTestOrder = CMCheckout.placeOrder({ name: '测试员', phone: '13600136000', province: '广东', city: '深圳市', district: '南山区', detail: '科技园 1 号' });
 assertEqual(shipTestOrder.ok, true, '发货测试用新订单下单成功');
 var newId = shipTestOrder.order.id;
 assertEqual(shipTestOrder.order.status, '待发货', '新订单状态待发货');
@@ -1079,7 +1082,7 @@ var stockC001 = c001.stock;
 // 无会员无券：与原口径一致（40000 ≥ 30000 包邮）
 CMCart.clear();
 CMCart.add('C001', { size: 'M', color: '云朵白', qty: 1 });
-var ordNone = CMCheckout.placeOrder({ name: '张三', phone: '13800138000', address: '上海市静安区 1 号' });
+var ordNone = CMCheckout.placeOrder({ name: '张三', phone: '13800138000', province: '上海', city: '上海市', district: '静安区', detail: '1 号' });
 assertEqual(ordNone.ok, true, '无会员下单成功');
 assertEqual(ordNone.order.subtotal, 40000, '原价小计 40000');
 assertEqual(ordNone.order.memberDiscount, 0, '无会员无折扣');
@@ -1091,7 +1094,7 @@ CMCart.add('C001', { size: 'M', color: '云朵白', qty: 1 });
 var m2 = CMMember.getById('M002');
 var ptsM2Before = m2.points; // 8200
 var ord2 = CMCheckout.placeOrder(
-  { name: '李晓梅', phone: '13800000002', address: '北京市朝阳区 2 号' },
+  { name: '李晓梅', phone: '13800000002', province: '北京', city: '北京市', district: '朝阳区', detail: '2 号' },
   { memberId: m2.id, couponId: 'CP002' }
 );
 assertEqual(ord2.ok, true, '带会员+券下单成功');
@@ -1110,7 +1113,7 @@ assertEqual(c001.stock, stockC001 - 2, '两笔订单各扣 1 件库存');
 // 折后仍满 300 包邮：金卡 36000 无券
 CMCart.add('C001', { size: 'M', color: '曜石黑', qty: 1 });
 var ord3 = CMCheckout.placeOrder(
-  { name: '李晓梅', phone: '13800000002', address: '北京市朝阳区 2 号' },
+  { name: '李晓梅', phone: '13800000002', province: '北京', city: '北京市', district: '朝阳区', detail: '2 号' },
   { memberId: m2.id }
 );
 assertEqual(ord3.ok, true, '第三笔下单成功');
@@ -1122,7 +1125,7 @@ assertEqual(ord3.order.total, 36000, '总价 36000');
 c001.price = 30000;
 CMCart.add('C001', { size: 'M', color: '雾霾蓝', qty: 1 });
 var ordB = CMCheckout.placeOrder(
-  { name: '李晓梅', phone: '13800000002', address: '北京市朝阳区 2 号' },
+  { name: '李晓梅', phone: '13800000002', province: '北京', city: '北京市', district: '朝阳区', detail: '2 号' },
   { memberId: m2.id }
 );
 assertEqual(ordB.ok, true, '反向场景下单成功');
@@ -1327,7 +1330,7 @@ assertEqual(CMReview.avgRating('C001').count, 2, '校验拒绝均不写入');
 CMCart.clear();
 CMCart.add('C005', { size: 'L', color: '花灰', qty: 1 });
 var m4Order = CMCheckout.placeOrder(
-  { name: '刘芳', phone: '13800000004', address: '杭州市西湖区文三路 9 号' },
+  { name: '刘芳', phone: '13800000004', province: '浙江', city: '杭州市', district: '西湖区', detail: '文三路 9 号' },
   { memberId: 'M004' }
 );
 assertEqual(m4Order.ok, true, 'M004 下单成功');
@@ -1674,7 +1677,7 @@ assertEqual(CMRoles.can('returns.view'), true, '客服可看退换货');
 assertEqual(CMRoles.can('orders.ship'), false, '客服不可发货');
 assertEqual(CMRoles.can('returns.approve'), false, '客服不可审批退货');
 assertEqual(CMRoles.setRole('店员').ok, true, '切换为店员');
-assertEqual(CMRoles.can('returns.approve'), false, '店��不可审批退货');
+assertEqual(CMRoles.can('returns.approve'), false, '店员不可审批退货');
 assertEqual(CMRoles.can('orders.ship'), true, '店员可发货');
 assertEqual(CMRoles.can('dashboard.view'), false, '店员不可看看板');
 assertEqual(CMRoles.setRole('店长').ok, true, '切换为店长');
@@ -1757,7 +1760,7 @@ assert(rolesHtml.indexOf('id="role-select"') !== -1, '含角色下拉切换');
 assert(rolesHtml.indexOf('data-action="backup-export"') !== -1, '含备份导出按钮');
 assert(rolesHtml.indexOf('id="backup-import-file"') !== -1, '含备份导入文件选择框');
 assert(rolesHtml.indexOf('全部权限') !== -1, '管理员卡展示全部权限');
-assert(rolesHtml.indexOf('订单发货 / 取消') !== -1, '展示权��点中文名');
+assert(rolesHtml.indexOf('订单发货 / 取消') !== -1, '展示权限点中文名');
 
 var mockAuditEl = makeMockEl();
 CMAudit.renderAudit(mockAuditEl);
@@ -1790,6 +1793,137 @@ assert(readmeSrc.indexOf('云裳服装商城') !== -1, 'README 含项目名');
 assert(readmeSrc.indexOf('2026-12-03f') !== -1, 'README 说明种子版本号');
 assert(readmeSrc.indexOf('localStorage') !== -1 && readmeSrc.indexOf('python3 -m http.server') !== -1, 'README 说明技术栈与本地打开方式');
 assert(readmeSrc.indexOf('已知限制') !== -1, 'README 含已知限制');
+
+CMStore.reset();
+
+// =======================================================
+// [25] 测试收货地址三级联动（CMRegions + 结算表单改造）
+// =======================================================
+console.log('\n[25] 测试收货地址三级联动');
+
+var CMRegions = require('./js/regions.js');
+CMStore.reset();
+
+// ---- 数据完整性 ----
+var provinces = CMRegions.getProvinces();
+assertEqual(provinces.length, 34, '全国 34 个省级行政区');
+assert(provinces.indexOf('北京') !== -1, 'getProvinces 含“北京”');
+assert(provinces.indexOf('浙江') !== -1, 'getProvinces 含“浙江”');
+assert(provinces.indexOf('广东') !== -1, 'getProvinces 含“广东”');
+assert(provinces.indexOf('内蒙古自治区') === -1 && provinces.indexOf('内蒙古') !== -1, '省级名用短名（内蒙古）');
+var bjCities = CMRegions.getCities('北京');
+assert(bjCities.indexOf('北京市') !== -1, 'getCities(\'北京\') 含“北京市”');
+var bjDistricts = CMRegions.getDistricts('北京', '北京市');
+assertEqual(bjDistricts.length, 16, '北京市 16 个区');
+assert(bjDistricts.indexOf('朝阳区') !== -1, '含朝阳区');
+assert(bjDistricts.indexOf('海淀区') !== -1 && bjDistricts.indexOf('延庆区') !== -1, '含海淀/延庆');
+assertEqual(CMRegions.getCities('不存在').length, 0, '省级不存在 getCities 返回 []');
+assertEqual(CMRegions.getDistricts('不存在', '不存在').length, 0, '省/市不存在 getDistricts 返回 []');
+assertEqual(CMRegions.getDistricts('浙江', '不存在市').length, 0, '市不存在 getDistricts 返回 []');
+var hzCities = CMRegions.getCities('浙江');
+assert(hzCities.indexOf('杭州市') !== -1 && hzCities.indexOf('宁波市') !== -1, '浙江含省会杭州 + 主要城市');
+assert(CMRegions.getDistricts('浙江', '杭州市').indexOf('西湖区') !== -1, '杭州含西湖区');
+// 每个省至少省会 + 2 个主要城市，每个城市至少 1 个区
+var structOk = true;
+var singleCityProvinces = CMRegions.MUNICIPALITIES.concat(['香港', '澳门']); // 直辖市/特别行政区仅 1 个城市实体
+CMRegions.DATA.provinces.forEach(function (p) {
+  if (singleCityProvinces.indexOf(p.name) !== -1) return;
+  if (p.cities.length < 2) structOk = false;
+  p.cities.forEach(function (c) {
+    if (!c.districts || !c.districts.length) structOk = false;
+  });
+});
+assert(structOk, '每省 ≥2 市、每市 ≥1 区（港澳除外）');
+
+// ---- placeOrder 校验：缺省/缺市/缺区/缺详细地址拒绝 ----
+CMCart.add('C001', { size: 'M', color: '云朵白', qty: 1 });
+var addrBase = { name: '张三', phone: '13800138000' };
+var noProvince = CMCheckout.placeOrder(Object.assign({}, addrBase, { city: '北京市', district: '朝阳区', detail: '文三路 100 号' }));
+assertEqual(noProvince.ok, false, '缺省份拒绝');
+assert(noProvince.errors && noProvince.errors.province, 'errors 含 province');
+var noCity = CMCheckout.placeOrder(Object.assign({}, addrBase, { province: '北京', district: '朝阳区', detail: '文三路 100 号' }));
+assertEqual(noCity.ok, false, '缺城市拒绝');
+assert(noCity.errors && noCity.errors.city, 'errors 含 city');
+var noDistrict = CMCheckout.placeOrder(Object.assign({}, addrBase, { province: '北京', city: '北京市', detail: '文三路 100 号' }));
+assertEqual(noDistrict.ok, false, '缺区拒绝');
+assert(noDistrict.errors && noDistrict.errors.district, 'errors 含 district');
+var noDetail = CMCheckout.placeOrder(Object.assign({}, addrBase, { province: '北京', city: '北京市', district: '朝阳区' }));
+assertEqual(noDetail.ok, false, '缺详细地址拒绝');
+assert(noDetail.errors && noDetail.errors.detail, 'errors 含 detail');
+var longDetail = new Array(52).join('长');
+var tooLong = CMCheckout.placeOrder(Object.assign({}, addrBase, { province: '北京', city: '北京市', district: '朝阳区', detail: longDetail }));
+assertEqual(tooLong.ok, false, '详细地址超 50 字拒绝');
+assert(tooLong.errors.detail.indexOf('50') !== -1, '超长提示含 50 字限制');
+assertEqual(CMCart.count(), 1, '校验失败不影响购物车');
+
+// ---- 正常下单：地址全串拼接 + 结构化字段 ----
+var okOrder = CMCheckout.placeOrder(Object.assign({}, addrBase, { province: '北京', city: '北京市', district: '朝阳区', detail: '文三路 100 号' }));
+assertEqual(okOrder.ok, true, '北京/北京市/朝阳区/文三路 100 号下单成功');
+assertEqual(okOrder.order.address, '北京市朝阳区文三路 100 号', '直辖市地址为市+区+详情，不重复省名');
+assertEqual(okOrder.order.province, '北京', '订单含 province 字段');
+assertEqual(okOrder.order.city, '北京市', '订单含 city 字段');
+assertEqual(okOrder.order.district, '朝阳区', '订单含 district 字段');
+assertEqual(okOrder.order.detail, '文三路 100 号', '订单含 detail 字段');
+CMCart.clear();
+
+// 非直辖市拼接示例
+CMCart.add('C005', { size: 'M', color: '花灰', qty: 1 });
+var zjOrder = CMCheckout.placeOrder({ name: '李四', phone: '13900139000', province: '浙江', city: '杭州市', district: '西湖区', detail: '文三路 9 号' });
+assertEqual(zjOrder.ok, true, '浙江下单成功');
+assertEqual(zjOrder.order.address, '浙江省杭州市西湖区文三路 9 号', '非直辖市按省+市+区+详情拼接');
+CMCart.clear();
+
+// ---- 种子订单照常读取（无结构化字段按缺失处理，不报错） ----
+var seedOrder = CMOrders.getOrder('OD-20261203-003');
+assert(!!seedOrder, '种子订单照常读取');
+assert(seedOrder.address && seedOrder.address.indexOf('市') !== -1, '种子订单 address 字符串保持原样');
+assertEqual(seedOrder.province, undefined, '种子订单无 province 字段（缺失处理不报错）');
+assertEqual(seedOrder.city, undefined, '种子订单无 city 字段');
+assertEqual(CMOrders.list({}).length, 7, '种子 5 单 + 本段成功下单 2 单');
+
+// ---- UI：结算页渲染三级下拉与联动 ----
+CMCart.add('C001', { size: 'M', color: '云朵白', qty: 1 });
+var mockCkRegions = makeMockEl();
+CMCheckout.render(mockCkRegions);
+var ckHtml = mockCkRegions.innerHTML;
+assert(ckHtml.indexOf('id="addr-province"') !== -1, '渲染省份下拉 addr-province');
+assert(ckHtml.indexOf('id="addr-city"') !== -1, '渲染城市下拉 addr-city');
+assert(ckHtml.indexOf('id="addr-district"') !== -1, '渲染区县下拉 addr-district');
+assert(ckHtml.indexOf('id="addr-detail"') !== -1, '渲染详细地址输入 addr-detail');
+assert(ckHtml.indexOf('请先选择…') !== -1, '未选上级时显示“请先选择…”');
+var provinceOptions = (mockCkRegions._panels['#addr-province'].innerHTML.match(/<option/g) || []).length;
+assertEqual(provinceOptions, 35, '省份下拉含默认项 + 34 省级选项');
+assert(mockCkRegions._panels['#addr-province'].innerHTML.indexOf('value="北京市"') === -1, '省选项 value 为短名“北京”而非“北京市”');
+assert(mockCkRegions._panels['#addr-province'].innerHTML.indexOf('>北京市<') !== -1, '直辖市选项展示文案为“北京市”');
+assert(mockCkRegions._panels['#addr-province'].innerHTML.indexOf('>浙江省<') === -1 && mockCkRegions._panels['#addr-province'].innerHTML.indexOf('>浙江<') !== -1, '非直辖市选项展示短名');
+
+// 联动：选省后市下拉刷新，选市后区下拉刷新
+var cityPanel = mockCkRegions._panels['#addr-city'];
+var districtPanel = mockCkRegions._panels['#addr-district'];
+CMCheckout._fillCitySelect(cityPanel, '');
+assert(cityPanel.innerHTML.indexOf('请先选择…') !== -1 && cityPanel.innerHTML.indexOf('杭州市') === -1, '未选省时城市下拉仅显示“请先选择…”');
+assertEqual(cityPanel.disabled, true, '未选省时城市下拉禁用');
+CMCheckout._fillCitySelect(cityPanel, '浙江');
+assert(cityPanel.innerHTML.indexOf('杭州市') !== -1 && cityPanel.innerHTML.indexOf('宁波市') !== -1, '选省后城市下拉刷新为该省城市');
+assertEqual(cityPanel.disabled, false, '选省后城市下拉启用');
+CMCheckout._fillDistrictSelect(districtPanel, '浙江', '');
+assertEqual(districtPanel.disabled, true, '未选市时区下拉禁用');
+CMCheckout._fillDistrictSelect(districtPanel, '浙江', '杭州市');
+assert(districtPanel.innerHTML.indexOf('西湖区') !== -1 && (districtPanel.innerHTML.match(/<option/g) || []).length >= 5, '选市后区下拉刷新（含默认项）');
+assertEqual(districtPanel.disabled, false, '选市后区下拉启用');
+CMCheckout._fillDistrictSelect(districtPanel, '北京', '北京市');
+assertEqual((districtPanel.innerHTML.match(/<option/g) || []).length, 17, '北京市区下拉含默认项 + 16 区');
+CMCart.clear();
+
+// ---- 静态检查 ----
+var regionsSrc = fs.readFileSync('js/regions.js', 'utf8');
+var checkoutSrc = fs.readFileSync('js/checkout.js', 'utf8');
+assert(regionsSrc.indexOf('window.alert') === -1 && regionsSrc.indexOf('window.confirm') === -1 && regionsSrc.indexOf('window.prompt') === -1, 'regions.js 无 window.alert/confirm/prompt');
+assert(checkoutSrc.indexOf('window.alert') === -1 && checkoutSrc.indexOf('window.confirm') === -1 && checkoutSrc.indexOf('window.prompt') === -1, 'checkout.js 无 window.alert/confirm/prompt');
+var htmlContent9 = fs.readFileSync('index.html', 'utf8');
+assert(htmlContent9.indexOf('js/regions.js?v=20261203') !== -1, 'index.html 引入 js/regions.js?v=20261203');
+var storeSrc9 = fs.readFileSync('js/store.js', 'utf8');
+assert(storeSrc9.indexOf("'2026-12-03f'") !== -1, 'SEED_VERSION 保持 2026-12-03f 不变（地区数据不进 state）');
 
 CMStore.reset();
 

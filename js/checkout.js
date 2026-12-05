@@ -52,6 +52,18 @@
     return null;
   }
 
+  function getRegions() {
+    if (root && root.CMRegions) return root.CMRegions;
+    if (typeof require === 'function') {
+      try {
+        return require('./regions.js');
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   function getCoupon() {
     if (root && root.CMCoupon) return root.CMCoupon;
     if (typeof require === 'function') {
@@ -103,7 +115,7 @@
     },
 
     /**
-     * 收货信息校验：姓名必填、手机号 11 位、地址必填、备注选填。
+     * 收货信息校验：姓名必填、手机号 11 位、省/市/区/详细地址必填（详细地址 1–50 字）、备注选填。
      * @returns {ok, errors?}
      */
     validateOrder: function (info) {
@@ -111,7 +123,10 @@
       var errors = {};
       var name = String(o.name === undefined || o.name === null ? '' : o.name).trim();
       var phone = String(o.phone === undefined || o.phone === null ? '' : o.phone).trim();
-      var address = String(o.address === undefined || o.address === null ? '' : o.address).trim();
+      var province = String(o.province === undefined || o.province === null ? '' : o.province).trim();
+      var city = String(o.city === undefined || o.city === null ? '' : o.city).trim();
+      var district = String(o.district === undefined || o.district === null ? '' : o.district).trim();
+      var detail = String(o.detail === undefined || o.detail === null ? '' : o.detail).trim();
 
       if (!name) errors.name = '请填写收货人姓名';
       if (!phone) {
@@ -119,7 +134,14 @@
       } else if (!/^\d{11}$/.test(phone)) {
         errors.phone = '手机号需为 11 位数字';
       }
-      if (!address) errors.address = '请填写收货地址';
+      if (!province) errors.province = '请选择省份';
+      if (!city) errors.city = '请选择城市';
+      if (!district) errors.district = '请选择区/县';
+      if (!detail) {
+        errors.detail = '请填写详细地址';
+      } else if (detail.length > 50) {
+        errors.detail = '详细地址不能超过 50 字';
+      }
 
       var ok = Object.keys(errors).length === 0;
       return ok ? { ok: true } : { ok: false, errors: errors };
@@ -230,6 +252,13 @@
       // 运费门槛按折后商品总价判断（满 300 包邮）
       var shipping = this.shippingFeeFor(goodsTotal);
 
+      // 结构化地址字段（chunk 8.1）：province/city/district/detail 必填已校验
+      var province = String(info.province === undefined || info.province === null ? '' : info.province).trim();
+      var city = String(info.city === undefined || info.city === null ? '' : info.city).trim();
+      var district = String(info.district === undefined || info.district === null ? '' : info.district).trim();
+      var detail = String(info.detail === undefined || info.detail === null ? '' : info.detail).trim();
+      var regionsMod = getRegions();
+
       var order = {
         id: orderId,
         items: orderItems,
@@ -242,7 +271,15 @@
         couponId: couponId,
         name: String(info.name).trim(),
         phone: String(info.phone).trim(),
-        address: String(info.address).trim(),
+        address:
+          (regionsMod && typeof regionsMod.addressPrefix === 'function' ? regionsMod.addressPrefix(province) : province) +
+          city +
+          district +
+          detail,
+        province: province,
+        city: city,
+        district: district,
+        detail: detail,
         note: info.note === undefined || info.note === null ? '' : String(info.note).trim(),
         status: '待发货',
         createdAt: now.toISOString()
@@ -354,9 +391,24 @@
               '<div class="field-error" data-error-for="phone" hidden></div>' +
             '</div>' +
             '<div class="form-field">' +
-              '<label for="ck-address">收货地址 <i class="required-mark">*</i></label>' +
-              '<input type="text" id="ck-address" placeholder="省 / 市 / 区 / 街道门牌" autocomplete="street-address">' +
-              '<div class="field-error" data-error-for="address" hidden></div>' +
+              '<label for="addr-province">所在省份 <i class="required-mark">*</i></label>' +
+              '<select id="addr-province"></select>' +
+              '<div class="field-error" data-error-for="province" hidden></div>' +
+            '</div>' +
+            '<div class="form-field">' +
+              '<label for="addr-city">所在城市 <i class="required-mark">*</i></label>' +
+              '<select id="addr-city" disabled><option value="">请先选择…</option></select>' +
+              '<div class="field-error" data-error-for="city" hidden></div>' +
+            '</div>' +
+            '<div class="form-field">' +
+              '<label for="addr-district">区/县 <i class="required-mark">*</i></label>' +
+              '<select id="addr-district" disabled><option value="">请先选择…</option></select>' +
+              '<div class="field-error" data-error-for="district" hidden></div>' +
+            '</div>' +
+            '<div class="form-field">' +
+              '<label for="addr-detail">详细地址 <i class="required-mark">*</i></label>' +
+              '<input type="text" id="addr-detail" placeholder="街道门牌号，如：文三路 100 号" maxlength="50" autocomplete="street-address">' +
+              '<div class="field-error" data-error-for="detail" hidden></div>' +
             '</div>' +
             '<div class="form-field">' +
               '<label for="ck-note">备注（选填）</label>' +
@@ -368,8 +420,87 @@
           '</form>' +
         '</section>';
 
+      this._initRegionSelects(el);
       this._bindNav(el);
       this._bindForm(el);
+    },
+
+    /**
+     * 初始化省/市/区三级联动（chunk 8.1）：每次渲染后重填省下拉并复位下级。
+     */
+    _initRegionSelects: function (el) {
+      if (!el || typeof el.querySelector !== 'function') return;
+      var regions = getRegions();
+      var provinceSel = el.querySelector('#addr-province');
+      var citySel = el.querySelector('#addr-city');
+      var districtSel = el.querySelector('#addr-district');
+      if (!provinceSel || !citySel || !districtSel) return;
+
+      var provinces = regions ? regions.getProvinces() : [];
+      provinceSel.innerHTML =
+        '<option value="">请选择省份</option>' +
+        provinces.map(function (name) {
+          var label = regions.provinceLabel(name);
+          return '<option value="' + escapeHtml(name) + '">' + escapeHtml(label) + '</option>';
+        }).join('');
+
+      // 复位下级：未选上级时禁用并显示“请先选择…”
+      this._fillCitySelect(citySel, '');
+      this._fillDistrictSelect(districtSel, '', '');
+    },
+
+    _fillCitySelect: function (citySel, provinceName) {
+      var regions = getRegions();
+      var cities = provinceName && regions ? regions.getCities(provinceName) : [];
+      if (!provinceName) {
+        citySel.innerHTML = '<option value="">请先选择…</option>';
+        citySel.disabled = true;
+        return;
+      }
+      citySel.disabled = false;
+      citySel.innerHTML =
+        '<option value="">请选择城市</option>' +
+        cities.map(function (name) {
+          return '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>';
+        }).join('');
+    },
+
+    _fillDistrictSelect: function (districtSel, provinceName, cityName) {
+      var regions = getRegions();
+      var districts = provinceName && cityName && regions ? regions.getDistricts(provinceName, cityName) : [];
+      if (!provinceName || !cityName) {
+        districtSel.innerHTML = '<option value="">请先选择…</option>';
+        districtSel.disabled = true;
+        return;
+      }
+      districtSel.disabled = false;
+      districtSel.innerHTML =
+        '<option value="">请选择区/县</option>' +
+        districts.map(function (name) {
+          return '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>';
+        }).join('');
+    },
+
+    /**
+     * 三级联动事件（el 级委托，防重复绑定）。
+     */
+    _bindRegions: function (el) {
+      var self = this;
+      if (!el || typeof el.addEventListener !== 'function') return;
+      if (el._cmCkRegionsBound) return;
+      el._cmCkRegionsBound = true;
+      el.addEventListener('change', function (evt) {
+        var t = evt.target;
+        if (!t) return;
+        if (t.id === 'addr-province') {
+          self._fillCitySelect(el.querySelector('#addr-city'), t.value);
+          self._fillDistrictSelect(el.querySelector('#addr-district'), t.value, '');
+        } else if (t.id === 'addr-city') {
+          var provinceSel = el.querySelector('#addr-province');
+          var province = provinceSel ? provinceSel.value : '';
+          self._fillDistrictSelect(el.querySelector('#addr-district'), province, t.value);
+        }
+      });
     },
 
     _go: function (hash) {
@@ -403,7 +534,7 @@
     },
 
     _showErrors: function (el, errors) {
-      var fields = ['name', 'phone', 'address', 'note'];
+      var fields = ['name', 'phone', 'province', 'city', 'district', 'detail', 'note'];
       for (var i = 0; i < fields.length; i++) {
         var errEl = el.querySelector('[data-error-for="' + fields[i] + '"]');
         if (!errEl) continue;
@@ -431,12 +562,16 @@
       if (!el || typeof el.addEventListener !== 'function') return;
       if (el._cmCkFormBound) return;
       el._cmCkFormBound = true;
+      this._bindRegions(el);
       el.addEventListener('submit', function (evt) {
         evt.preventDefault();
         var info = {
           name: (el.querySelector('#ck-name') || {}).value || '',
           phone: (el.querySelector('#ck-phone') || {}).value || '',
-          address: (el.querySelector('#ck-address') || {}).value || '',
+          province: (el.querySelector('#addr-province') || {}).value || '',
+          city: (el.querySelector('#addr-city') || {}).value || '',
+          district: (el.querySelector('#addr-district') || {}).value || '',
+          detail: (el.querySelector('#addr-detail') || {}).value || '',
           note: (el.querySelector('#ck-note') || {}).value || ''
         };
 
